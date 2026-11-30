@@ -214,6 +214,7 @@ export class Arena {
     this.fighter('b').classList.add('attack');
     sound.play('whoosh');
     await this.sleep(260);
+    if (dead()) return;
     this.flash(true);
     this.arena.classList.add('shake');
     sound.play('hit');
@@ -222,11 +223,10 @@ export class Arena {
     this.setHealth('a', finalA);
     this.setHealth('b', finalB);
     await this.sleep(900);
+    if (dead()) return;
     this.arena.classList.remove('shake');
     this.fighter('a').classList.remove('attack');
     this.fighter('b').classList.remove('attack');
-    if (dead()) return;
-
     if (result.winner === 'tie') {
       this.fighter('a').classList.add('stagger');
       this.fighter('b').classList.add('stagger');
