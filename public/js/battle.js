@@ -21,12 +21,21 @@ export class Arena {
     this.flashEl = $('#flash');
     this.arena = $('#arena');
     this.cancelled = false;
+    this.gen = 0; // bumped on every mount so a stale run can never drive a newer arena
     this.hp = { a: 100, b: 100 };
     this.timers = new Set();
+    this.pending = new Set();
+  }
+
+  /** Returns a function that is true once this run was cancelled or superseded. */
+  guard() {
+    const g = this.gen;
+    return () => this.cancelled || g !== this.gen;
   }
 
   mount(names) {
-    this.cancel(); // clear any previous run
+    this.cancel(); // stop any previous run (its pending sleeps resolve immediately)
+    this.gen += 1;
     this.cancelled = false;
     this.names = names;
     for (const side of ['a', 'b']) {
@@ -57,24 +66,29 @@ export class Arena {
     $(`#hp-${side}`).classList.toggle('low', pct <= 30);
   }
 
-  // Cancellable sleep: resolves early when the arena is cancelled.
+  // Cancellable sleep: resolves immediately when the arena is cancelled, so awaiting code can finish.
   sleep(ms) {
     return new Promise((resolve) => {
-      const id = setTimeout(() => {
-        this.timers.delete(id);
+      if (this.cancelled) {
+        resolve();
+        return;
+      }
+      const entry = { resolve };
+      entry.id = setTimeout(() => {
+        this.pending.delete(entry);
         resolve();
       }, ms);
-      this.timers.add(id);
-      if (this.cancelled) {
-        clearTimeout(id);
-        this.timers.delete(id);
-        resolve();
-      }
+      this.pending.add(entry);
     });
   }
 
   cancel() {
     this.cancelled = true;
+    for (const entry of this.pending) {
+      clearTimeout(entry.id);
+      entry.resolve();
+    }
+    this.pending.clear();
     for (const id of this.timers) clearTimeout(id);
     this.timers.clear();
   }
@@ -124,22 +138,23 @@ export class Arena {
 
   /** 3-2-1-FIGHT intro. */
   async intro() {
+    const dead = this.guard();
     for (const n of ['3', '2', '1']) {
-      if (this.cancelled) return;
+      if (dead()) return;
       this.say(n, 'count');
       sound.play('count');
       await this.sleep(700);
     }
-    if (this.cancelled) return;
+    if (dead()) return;
     this.say('FIGHT!', 'fight');
     sound.play('go');
     this.flash();
     await this.sleep(800);
-    this.clearSay();
+    if (!dead()) this.clearSay();
   }
 
   /** One exchange: attacker lunges, defender is hit. Damage is identical for both sides. */
-  async exchange(attacker) {
+  async exchange(attacker, dead) {
     const defender = attacker === 'a' ? 'b' : 'a';
     const atk = this.fighter(attacker);
     const def = this.fighter(defender);
@@ -147,7 +162,7 @@ export class Arena {
     sound.play('whoosh');
     atk.classList.add('attack');
     await this.sleep(240);
-    if (this.cancelled) return;
+    if (dead()) return;
     const blocked = this.hp[defender] - DAMAGE_PER_HIT < HEALTH_FLOOR_WHILE_JUDGING;
     if (blocked) {
       def.classList.add('block');
@@ -161,6 +176,7 @@ export class Arena {
       this.setHealth(defender, this.hp[defender] - DAMAGE_PER_HIT);
     }
     await this.sleep(420);
+    if (dead()) return;
     atk.classList.remove('attack');
     def.classList.remove('hit', 'block');
     await this.sleep(260);
@@ -168,10 +184,11 @@ export class Arena {
 
   /** Keeps fighting until `isDone()` is true (and a few exchanges have been shown). */
   async spar(isDone, shouldAbort = () => false) {
+    const dead = this.guard();
     let count = 0;
     let attacker = 'a';
-    while (!this.cancelled && !shouldAbort() && (count < MIN_EXCHANGES || !isDone())) {
-      await this.exchange(attacker);
+    while (!dead() && !shouldAbort() && (count < MIN_EXCHANGES || !isDone())) {
+      await this.exchange(attacker, dead);
       attacker = attacker === 'a' ? 'b' : 'a';
       count += 1;
     }
@@ -182,14 +199,15 @@ export class Arena {
    * difference (capped), so the higher-scoring prompt keeps more health.
    */
   async finisher(result) {
-    if (this.cancelled) return;
+    const dead = this.guard();
+    if (dead()) return;
     const diff = result.a.total - result.b.total;
     const finalA = result.winner === 'tie' ? 50 : Math.max(5, Math.min(95, 50 + diff * 2.5));
     const finalB = result.winner === 'tie' ? 50 : Math.max(5, Math.min(95, 50 - diff * 2.5));
 
     this.say('FINAL ROUND', 'count');
     await this.sleep(900);
-    if (this.cancelled) return;
+    if (dead()) return;
     this.clearSay();
 
     this.fighter('a').classList.add('attack');
@@ -207,7 +225,7 @@ export class Arena {
     this.arena.classList.remove('shake');
     this.fighter('a').classList.remove('attack');
     this.fighter('b').classList.remove('attack');
-    if (this.cancelled) return;
+    if (dead()) return;
 
     if (result.winner === 'tie') {
       this.fighter('a').classList.add('stagger');
@@ -224,7 +242,7 @@ export class Arena {
       sound.play('ko');
     }
     await this.sleep(1700);
-    if (this.cancelled) return;
+    if (dead()) return;
     this.say(result.winner === 'tie' ? 'IT\'S A TIE!' : `${result.winnerName} WINS!`, 'win');
     sound.play('win');
     await this.sleep(2200);

@@ -99,3 +99,23 @@ test('.env parser handles comments, quotes and blank values', () => {
   const env = parseEnv('# c\nAI_PROVIDER=openai\nAI_API_KEY="abc def"\nAI_MODEL=\n\nBAD LINE\n');
   assert.deepEqual(env, { AI_PROVIDER: 'openai', AI_API_KEY: 'abc def', AI_MODEL: '' });
 });
+
+test('.env parser tolerates a UTF-8 BOM (Windows Notepad)', () => {
+  assert.deepEqual(parseEnv('\uFEFFAI_PROVIDER=openai\nAI_API_KEY=k'), { AI_PROVIDER: 'openai', AI_API_KEY: 'k' });
+});
+
+test('oversized chunked request (no Content-Length) still gets a clean 413 response', async () => {
+  await withServer(loadConfig({}), async (base) => {
+    const big = JSON.stringify({ junk: 'x'.repeat(300 * 1024) });
+    const stream = new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode(big)); c.close(); } });
+    const res = await fetch(`${base}/api/evaluate`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: stream, duplex: 'half' });
+    assert.equal(res.status, 413);
+  });
+});
+
+test('null-byte and malformed static paths are rejected cleanly', async () => {
+  await withServer(loadConfig({}), async (base) => {
+    assert.equal((await fetch(`${base}/index.html%00.js`)).status, 400);
+    assert.equal((await fetch(`${base}/%E0%A4%A`)).status, 400);
+  });
+});

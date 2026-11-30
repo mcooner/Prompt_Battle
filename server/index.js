@@ -50,27 +50,31 @@ function sendError(res, err) {
   return sendJson(res, 500, { error: { code: 'internal_error', message: 'Something went wrong on the server. Please retry.', retryable: true } });
 }
 
-/** Reads the request body, enforcing a hard size limit. */
+/** Reads the request body, enforcing a hard size limit (also for chunked bodies without Content-Length). */
 function readBody(req, maxBytes) {
   return new Promise((resolve, reject) => {
+    const tooLarge = () => new EvaluationError('payload_too_large', 'That request is too large.');
     const declared = Number(req.headers['content-length']);
     if (Number.isFinite(declared) && declared > maxBytes) {
-      reject(new EvaluationError('payload_too_large', 'That request is too large.'));
-      req.resume();
+      req.resume(); // drain so the 413 response can be delivered
+      reject(tooLarge());
       return;
     }
     const chunks = [];
     let size = 0;
+    let exceeded = false;
     req.on('data', (chunk) => {
+      if (exceeded) return; // keep draining, stop buffering
       size += chunk.length;
       if (size > maxBytes) {
-        reject(new EvaluationError('payload_too_large', 'That request is too large.'));
-        req.destroy();
+        exceeded = true;
+        chunks.length = 0;
+        reject(tooLarge());
         return;
       }
       chunks.push(chunk);
     });
-    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    req.on('end', () => { if (!exceeded) resolve(Buffer.concat(chunks).toString('utf8')); });
     req.on('error', reject);
   });
 }
@@ -80,6 +84,10 @@ function serveStatic(req, res, pathname) {
   try {
     rel = decodeURIComponent(rel);
   } catch (_) {
+    res.writeHead(400, SECURITY_HEADERS);
+    return res.end('Bad request');
+  }
+  if (rel.includes('\0')) {
     res.writeHead(400, SECURITY_HEADERS);
     return res.end('Bad request');
   }

@@ -187,10 +187,12 @@ function promptLength(side) {
 
 function missingItems() {
   const missing = [];
-  const { challengeMin, promptMin } = state.limits;
+  const { challengeMin, promptMin, promptMax } = state.limits;
   if (!state.setup || state.setup.challenge.length < challengeMin) missing.push('a challenge');
   for (const side of ['a', 'b']) {
-    if (promptLength(side) < promptMin) missing.push(`a prompt from ${state.setup.names[side]} (${promptMin}+ characters)`);
+    const name = state.setup.names[side];
+    if ($(`#prompt-${side}`).value.length > promptMax) missing.push(`a shorter prompt from ${name} (max ${promptMax.toLocaleString()} characters)`);
+    else if (promptLength(side) < promptMin) missing.push(`a prompt from ${name} (${promptMin}+ characters)`);
   }
   return missing;
 }
@@ -200,8 +202,13 @@ function updatePromptUI() {
   for (const side of ['a', 'b']) {
     const raw = $(`#prompt-${side}`).value;
     state.prompts[side] = raw;
-    $(`#count-${side}`).textContent = `${raw.length.toLocaleString()} / ${promptMax.toLocaleString()} characters`;
-    const ready = raw.trim().length >= promptMin;
+    const over = raw.length > promptMax;
+    const count = $(`#count-${side}`);
+    count.textContent = over
+      ? `${raw.length.toLocaleString()} / ${promptMax.toLocaleString()} characters: TOO LONG, trim ${(raw.length - promptMax).toLocaleString()} characters`
+      : `${raw.length.toLocaleString()} / ${promptMax.toLocaleString()} characters`;
+    count.classList.toggle('over', over);
+    const ready = raw.trim().length >= promptMin && !over;
     const badge = $(`#ready-${side}`);
     badge.textContent = ready ? '✔ READY' : '… WAITING';
     badge.classList.toggle('ready', ready);
@@ -250,6 +257,8 @@ function showBattleError(error) {
 
 async function startBattle() {
   if (missingItems().length) return;
+  timer.pause();
+  state.showPromptsInResults = !state.hidden; // keep prompts hidden on the results screen if the facilitator hid them
   state.payload = buildPayload();
   await runBattle(state.payload);
 }

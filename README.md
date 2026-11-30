@@ -117,7 +117,7 @@ Covers score range validation, rejection of malformed model output, total calcul
 
 ## Known limitations
 
-- Live evaluation has been verified with mocked providers and failure simulation, but **not against a real provider account**; add your key and run one battle to confirm before a class.
+- Live evaluation was verified end to end in a browser against a local fake OpenAI-compatible server (real HTTP, auth header, structured reply, slow reply, 5xx, malformed JSON, out-of-range scores, timeout, retry), but **not against a real provider account**. Add your key and run one battle to confirm before a class. The Anthropic adapter is covered by unit tests with a mocked `fetch` only.
 - AI judging is subjective and can vary between runs; the demo scorer is a keyword heuristic and can be gamed.
 - No rate limiting or authentication: intended to run on the facilitator's own machine, not the public internet.
 - Sound effects are simple synthesized tones.

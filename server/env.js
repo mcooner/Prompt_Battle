@@ -9,7 +9,7 @@ const path = require('path');
  */
 function parseEnv(text) {
   const out = {};
-  for (const rawLine of String(text).split(/\r?\n/)) {
+  for (const rawLine of String(text).replace(/^\uFEFF/, '').split(/\r?\n/)) {
     const line = rawLine.trim();
     if (!line || line.startsWith('#')) continue;
     const eq = line.indexOf('=');
