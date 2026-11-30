@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prompt Battle Arena</title>
+  <meta name="description" content="An arcade-style prompt-writing competition for live AI training sessions.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230a0a1f'/%3E%3Cpath d='M6 22 L16 6 L26 22 Z' fill='%2300f0ff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="topbar">
+    <div class="logo" aria-label="Prompt Battle Arena">
+      <span class="logo-a">PROMPT</span> <span class="logo-b">BATTLE</span> <span class="logo-c">ARENA</span>
+    </div>
+    <nav class="topbar-controls" aria-label="Session controls">
+      <button type="button" id="btn-sound" class="chip" aria-pressed="false">Sound: OFF</button>
+      <button type="button" id="btn-motion" class="chip" aria-pressed="false">Reduce motion: OFF</button>
+      <button type="button" id="btn-reset-all" class="chip chip-danger">Reset for new group</button>
+    </nav>
+  </header>
+
+  <main id="main">
+    <!-- STEP 1: SETUP -->
+    <section id="screen-setup" class="screen" aria-labelledby="h-setup">
+      <h1 id="h-setup" class="screen-title" tabindex="-1">1 &middot; Set up the battle</h1>
+      <div class="setup-grid">
+        <div class="panel">
+          <label for="f-title">Battle title</label>
+          <input id="f-title" type="text" maxlength="120" placeholder="e.g., Friday Prompt Showdown" autocomplete="off">
+
+          <fieldset class="samples">
+            <legend>Pick a sample workplace challenge (or write your own)</legend>
+            <div id="sample-list" class="sample-list"></div>
+          </fieldset>
+
+          <label for="f-challenge">Challenge <span class="req">required</span></label>
+          <textarea id="f-challenge" rows="5" maxlength="2000" aria-describedby="challenge-error" placeholder="Describe the work scenario both competitors face."></textarea>
+          <p id="challenge-error" class="field-error" role="alert" hidden></p>
+
+          <label for="f-task">The task both competitors are trying to accomplish</label>
+          <textarea id="f-task" rows="3" maxlength="1500" placeholder="Explain what a great AI response would deliver."></textarea>
+        </div>
+
+        <div class="panel">
+          <div class="two-col">
+            <div>
+              <label for="f-name-a">Player 1 / Team name</label>
+              <input id="f-name-a" type="text" maxlength="40" value="Team Neon" autocomplete="off">
+            </div>
+            <div>
+              <label for="f-name-b">Player 2 / Team name</label>
+              <input id="f-name-b" type="text" maxlength="40" value="Team Solar" autocomplete="off">
+            </div>
+          </div>
+
+          <fieldset class="mode-fieldset">
+            <legend>Evaluation mode</legend>
+            <label class="radio-card" for="mode-live">
+              <input type="radio" name="mode" id="mode-live" value="live">
+              <span><strong>Live AI evaluation</strong><small id="live-note">Checking configuration&hellip;</small></span>
+            </label>
+            <label class="radio-card" for="mode-demo">
+              <input type="radio" name="mode" id="mode-demo" value="demo" checked>
+              <span><strong>Demonstration mode</strong><small>Rule-based scoring, clearly labeled. Not an AI evaluation.</small></span>
+            </label>
+          </fieldset>
+
+          <div class="two-col">
+            <div>
+              <label for="f-timer">Writing timer (minutes, 0 = off)</label>
+              <input id="f-timer" type="number" min="0" max="60" step="1" value="0" inputmode="numeric">
+            </div>
+            <div class="check-col">
+              <label class="check"><input type="checkbox" id="f-skip-anim"> <span>Skip the fight animation</span></label>
+            </div>
+          </div>
+
+          <button type="button" id="btn-to-prompts" class="btn btn-primary btn-big">Continue to prompts &rarr;</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 2: PROMPTS -->
+    <section id="screen-prompts" class="screen" aria-labelledby="h-prompts" hidden>
+      <h1 id="h-prompts" class="screen-title" tabindex="-1">2 &middot; <span id="p-title">Write your prompts</span></h1>
+
+      <div class="challenge-banner">
+        <div>
+          <p class="eyebrow">The challenge</p>
+          <p id="p-challenge" class="challenge-text"></p>
+          <p class="eyebrow" id="p-task-eyebrow">The task</p>
+          <p id="p-task" class="task-text"></p>
+        </div>
+        <button type="button" id="btn-edit-setup" class="btn">&larr; Edit setup</button>
+      </div>
+
+      <div id="timer-bar" class="timer-bar" hidden>
+        <output id="timer-display" class="timer-display" role="timer" aria-live="off">00:00</output>
+        <button type="button" id="btn-timer-toggle" class="btn">Start timer</button>
+        <button type="button" id="btn-timer-reset" class="btn">Reset timer</button>
+        <span id="timer-msg" class="timer-msg" role="status"></span>
+      </div>
+
+      <div id="fighters-row" class="fighters-row">
+        <section class="competitor side-a" aria-labelledby="comp-name-a">
+          <div class="comp-head">
+            <div class="avatar" id="avatar-a" aria-hidden="true"></div>
+            <div class="comp-id">
+              <p class="comp-label">PLAYER 1</p>
+              <h2 id="comp-name-a" class="comp-name"></h2>
+            </div>
+            <span id="ready-a" class="ready-badge">&hellip; WAITING</span>
+          </div>
+          <div class="prompt-wrap">
+            <label class="sr-only" for="prompt-a" id="label-a">Prompt for Player 1</label>
+            <textarea id="prompt-a" rows="10" maxlength="4000" placeholder="Paste or type this player's prompt here&hellip;"></textarea>
+            <div id="mask-a" class="mask" hidden>PROMPT HIDDEN</div>
+          </div>
+          <p id="count-a" class="count">0 / 4000 characters</p>
+        </section>
+
+        <section class="competitor side-b" aria-labelledby="comp-name-b">
+          <div class="comp-head">
+            <div class="avatar" id="avatar-b" aria-hidden="true"></div>
+            <div class="comp-id">
+              <p class="comp-label">PLAYER 2</p>
+              <h2 id="comp-name-b" class="comp-name"></h2>
+            </div>
+            <span id="ready-b" class="ready-badge">&hellip; WAITING</span>
+          </div>
+          <div class="prompt-wrap">
+            <label class="sr-only" for="prompt-b" id="label-b">Prompt for Player 2</label>
+            <textarea id="prompt-b" rows="10" maxlength="4000" placeholder="Paste or type this player's prompt here&hellip;"></textarea>
+            <div id="mask-b" class="mask" hidden>PROMPT HIDDEN</div>
+          </div>
+          <p id="count-b" class="count">0 / 4000 characters</p>
+        </section>
+      </div>
+
+      <div class="action-bar">
+        <button type="button" id="btn-hide" class="btn" aria-pressed="false">Hide prompts</button>
+        <p id="start-hint" class="start-hint" role="status"></p>
+        <button type="button" id="btn-start" class="btn btn-fight btn-big" disabled>START BATTLE</button>
+      </div>
+    </section>
+
+    <!-- STEP 3: BATTLE -->
+    <section id="screen-battle" class="screen" aria-labelledby="h-battle" hidden>
+      <h1 id="h-battle" class="sr-only" tabindex="-1">Battle in progress</h1>
+      <div id="arena-wrap">
+        <div class="hud" aria-label="Fighter health bars (for show only; scores come from the evaluation)">
+          <div class="hud-side hud-a">
+            <span id="hud-name-a" class="hud-name"></span>
+            <div class="health" role="progressbar" aria-label="Player 1 fighter health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" id="health-a">
+              <div class="health-fill" id="hp-a"></div>
+            </div>
+            <span class="hp-text" id="hp-text-a">HP 100%</span>
+          </div>
+          <div class="hud-center"><span id="hud-vs" class="hud-vs">VS</span></div>
+          <div class="hud-side hud-b">
+            <span id="hud-name-b" class="hud-name"></span>
+            <div class="health" role="progressbar" aria-label="Player 2 fighter health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" id="health-b">
+              <div class="health-fill" id="hp-b"></div>
+            </div>
+            <span class="hp-text" id="hp-text-b">HP 100%</span>
+          </div>
+        </div>
+
+        <div class="arena" id="arena" aria-hidden="true">
+          <div class="arena-sky"></div>
+          <div class="arena-floor"></div>
+          <div class="fighter-slot slot-a" id="slot-a"></div>
+          <div class="fighter-slot slot-b" id="slot-b"></div>
+          <div class="fx" id="fx"></div>
+          <div class="announce" id="announce"></div>
+          <div class="flash" id="flash"></div>
+        </div>
+      </div>
+
+      <p id="battle-status" class="battle-status" role="status"></p>
+
+      <div id="battle-error" class="error-panel" role="alert" hidden>
+        <h2>The battle was stopped</h2>
+        <p id="battle-error-msg"></p>
+        <p class="error-code" id="battle-error-code"></p>
+        <div class="error-actions">
+          <button type="button" id="btn-retry" class="btn btn-primary btn-big">Retry evaluation</button>
+          <button type="button" id="btn-error-back" class="btn">Back to prompts</button>
+          <button type="button" id="btn-error-setup" class="btn">Edit setup (change mode)</button>
+        </div>
+      </div>
+
+      <div class="battle-controls" id="battle-controls">
+        <button type="button" id="btn-skip-now" class="btn">Skip animation</button>
+      </div>
+    </section>
+
+    <!-- STEP 4: RESULTS -->
+    <section id="screen-results" class="screen" aria-labelledby="h-results" hidden>
+      <h1 id="h-results" class="sr-only" tabindex="-1">Battle results</h1>
+      <div id="results-root"></div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>

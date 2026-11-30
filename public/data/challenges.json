@@ -1,0 +1,38 @@
+[
+  {
+    "id": "meeting-summary",
+    "title": "Meeting Summary: Decisions & Action Items",
+    "challenge": "A 90-minute cross-functional meeting about delaying the Q3 product launch just ended. You have the raw transcript (about 9,000 words). It includes side conversations, two decisions that were reversed later in the meeting, and action items that were mentioned without clear owners or due dates.",
+    "task": "Get the AI to summarize the meeting, list the final decisions, and extract action items with owners and due dates, flagging anything that is missing."
+  },
+  {
+    "id": "status-update",
+    "title": "Executive-Ready Project Status Update",
+    "challenge": "You manage a CRM migration project that is two weeks behind schedule because a vendor delivered data connectors late. Budget is on track at 92% of plan, testing is 60% complete, and go-live is currently set for March 14. Your executive sponsor reads updates on her phone between meetings.",
+    "task": "Get the AI to draft a status update the executive sponsor can absorb in under a minute: overall health, key risks, what you need from her, and next steps."
+  },
+  {
+    "id": "adoption-plan",
+    "title": "Improve Adoption of a New Business Tool",
+    "challenge": "Six months ago your company rolled out a new project-management tool to 400 employees. Only 35% log in weekly. Teams say it is slow to learn, duplicates their spreadsheets, and managers still ask for status by email.",
+    "task": "Get the AI to create a practical 90-day plan to raise weekly usage, including actions, owners, success measures, and likely objections."
+  },
+  {
+    "id": "customer-feedback",
+    "title": "Analyze Customer Feedback & Recommend Next Steps",
+    "challenge": "You have 300 open-text responses from a quarterly customer satisfaction survey for a subscription software product. Common themes include slow support replies, confusing billing, and requests for a mobile app. Several responses are angry; a few are glowing.",
+    "task": "Get the AI to analyze the feedback, identify the top themes with evidence, and recommend prioritized next steps for the product and support leads."
+  },
+  {
+    "id": "email-rewrite",
+    "title": "Rewrite a Complex Email for a Nontechnical Audience",
+    "challenge": "An engineer wrote a dense email about a database maintenance window. It is full of jargon (failover, replication lag, schema migration) and buries the key facts: the sales team will lose access to the CRM from Saturday 10 PM to Sunday 2 AM and should avoid scheduling customer demos then.",
+    "task": "Get the AI to rewrite the email so a nontechnical sales team immediately understands what is happening, when, what it means for them, and what to do."
+  },
+  {
+    "id": "policy-faq",
+    "title": "Turn a Policy into a One-Page Employee FAQ",
+    "challenge": "HR has updated the remote-work policy: employees may work remotely up to three days a week, need manager approval for fully remote arrangements, and must be reachable during core hours (10 AM to 3 PM local time). The policy document is 14 pages of dense legal language and employees keep asking the same questions.",
+    "task": "Get the AI to turn the policy into a friendly one-page FAQ that answers the most likely employee questions accurately and does not invent rules."
+  }
+]

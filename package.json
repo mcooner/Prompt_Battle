@@ -1,0 +1,16 @@
+{
+  "name": "prompt-battle-arena",
+  "version": "1.0.0",
+  "description": "An arcade-style prompt-writing competition for live AI training sessions.",
+  "private": true,
+  "license": "MIT",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
